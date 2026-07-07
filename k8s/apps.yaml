@@ -1,0 +1,137 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: shoehub
+  namespace: grafana-observe-stack
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: shoehub
+  template:
+    metadata:
+      labels:
+        app: shoehub
+    spec:
+      containers:
+        - name: shoehub
+          image: docker.io/aussiearef/shoehub
+          ports:
+            - containerPort: 8080
+          env:
+            - name: ASPNETCORE_ENVIRONMENT
+              value: "Production"
+            - name: LOG_PATH
+              value: "/app/logs/log.txt"
+          volumeMounts:
+            - name: shoehub-logs
+              mountPath: /app/logs
+      volumes:
+        - name: shoehub-logs
+          hostPath:
+            path: /data/shoehub-logs
+            type: DirectoryOrCreate
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: shoehub
+  namespace: grafana-observe-stack
+spec:
+  type: NodePort
+  selector:
+    app: shoehub
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
+      nodePort: 30081
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: paymentservice
+  namespace: grafana-observe-stack
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: paymentservice
+  template:
+    metadata:
+      labels:
+        app: paymentservice
+    spec:
+      containers:
+        - name: paymentservice
+          image: docker.io/aussiearef/paymentservice
+          env:
+            - name: ASPNETCORE_ENVIRONMENT
+              value: "Production"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: paymentservice
+  namespace: grafana-observe-stack
+spec:
+  selector:
+    app: paymentservice
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: orderservice
+  namespace: grafana-observe-stack
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: orderservice
+  template:
+    metadata:
+      labels:
+        app: orderservice
+    spec:
+      containers:
+        - name: orderservice
+          image: docker.io/aussiearef/orderservice
+          env:
+            - name: ASPNETCORE_ENVIRONMENT
+              value: "Production"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: orderservice
+  namespace: grafana-observe-stack
+spec:
+  selector:
+    app: orderservice
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: stimulator
+  namespace: grafana-observe-stack
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: stimulator
+  template:
+    metadata:
+      labels:
+        app: stimulator
+    spec:
+      containers:
+        - name: stimulator
+          image: docker.io/aussiearef/stimulator
